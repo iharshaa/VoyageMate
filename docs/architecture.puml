@@ -1,0 +1,142 @@
+@startuml VoyageMate Architecture
+
+!define RECTANGLE class
+
+skinparam rectangleBackgroundColor<<agent>> LightBlue
+skinparam rectangleBackgroundColor<<tool>> LightGreen
+skinparam rectangleBackgroundColor<<infrastructure>> LightYellow
+skinparam rectangleBackgroundColor<<storage>> LightCoral
+
+title VoyageMate Multi-Agent Travel Planning System
+
+package "User Interface Layer" {
+  [CLI Demo] as cli
+  [FastAPI Server] as api
+  [Jupyter Notebook] as notebook
+}
+
+package "Orchestration Layer" {
+  [Orchestrator] as orchestrator <<infrastructure>>
+}
+
+package "Agent Layer" {
+  rectangle "RouterAgent" as router <<agent>>
+  rectangle "ResearchAgent" as research <<agent>>
+  rectangle "BudgetAgent" as budget <<agent>>
+  rectangle "LogisticsAgent" as logistics <<agent>>
+  rectangle "ItineraryAgent" as itinerary <<agent>>
+  rectangle "EvaluatorAgent" as evaluator <<agent>>
+  rectangle "FinalizerAgent" as finalizer <<agent>>
+}
+
+package "Tool Layer" {
+  rectangle "MCP Search" as mcp <<tool>>
+  rectangle "Pricing Tool" as pricing <<tool>>
+  rectangle "Travel Time" as travel <<tool>>
+  rectangle "PDF Generator" as pdf <<tool>>
+}
+
+package "LLM Layer" {
+  rectangle "Gemini LLM" as gemini <<infrastructure>>
+  rectangle "Mock LLM" as mock <<infrastructure>>
+}
+
+package "Memory & State" {
+  database "SessionStore" as session <<storage>>
+  database "MemoryBank" as memory <<storage>>
+}
+
+package "Data Layer" {
+  database "Attractions CSV" as attractions_data
+  database "Distances CSV" as distances_data
+}
+
+' Connections - User Interface
+cli --> orchestrator
+api --> orchestrator
+notebook --> orchestrator
+
+' Connections - Orchestrator to Agents
+orchestrator --> router : 1. Route Request
+orchestrator --> research : 2. Search
+orchestrator --> budget : 3. Calculate
+orchestrator --> logistics : 4. Plan
+orchestrator --> itinerary : 5. Create
+orchestrator --> evaluator : 6. Evaluate
+orchestrator --> finalizer : 7. Finalize
+
+' Agent Flow
+router ..> research : route to
+research ..> budget : pass data
+budget ..> logistics : pass data
+logistics ..> itinerary : pass data
+itinerary ..> evaluator : submit for review
+evaluator ..> finalizer : approved
+evaluator ..> itinerary : needs refinement (loop)
+
+' Connections - Agents to Tools
+research --> mcp : search attractions
+budget --> pricing : calculate costs
+logistics --> travel : compute times
+finalizer --> pdf : generate outputs
+
+' Connections - Tools to Data
+mcp --> attractions_data : query
+travel --> distances_data : query
+
+' Connections - Agents to LLM
+router --> gemini
+router --> mock
+research --> gemini
+research --> mock
+budget --> gemini
+budget --> mock
+logistics --> gemini
+logistics --> mock
+itinerary --> gemini
+itinerary --> mock
+evaluator --> gemini
+evaluator --> mock
+
+' Connections - Agents to Memory
+orchestrator --> session : manage state
+orchestrator --> memory : user preferences
+research --> session : store results
+budget --> session : store results
+logistics --> session : store results
+itinerary --> session : store results
+evaluator --> session : store results
+finalizer --> session : store results
+
+' Notes
+note right of router
+  Routes incoming requests
+  to appropriate agents
+end note
+
+note right of evaluator
+  Iterative refinement loop
+  Max 3 iterations
+  Scores: Feasibility, Budget,
+  Coverage, Pacing, Practicality
+end note
+
+note bottom of gemini
+  Falls back to MockLLM
+  if API key missing or
+  offline mode enabled
+end note
+
+note bottom of session
+  Stores conversation state,
+  agent outputs, and
+  intermediate results
+end note
+
+note bottom of memory
+  Long-term storage of
+  user preferences and
+  trip history
+end note
+
+@enduml

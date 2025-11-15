@@ -1,0 +1,115 @@
+{
+  "name": "voyagemate",
+  "version": "1.0.0",
+  "description": "AI Multi-Agent Travel Planner with dynamic web search",
+  "main": "orchestrator/api_server.py",
+  "agent": {
+    "type": "multi-agent",
+    "runtime": "python",
+    "python_version": "3.11",
+    "entry_point": "orchestrator.api_server:app",
+    "agents": [
+      {
+        "name": "RouterAgent",
+        "description": "Routes user requests to appropriate specialized agents",
+        "capabilities": ["routing", "intent-classification"]
+      },
+      {
+        "name": "ResearchAgent",
+        "description": "Searches web for attractions and travel information",
+        "capabilities": ["web-search", "information-gathering"],
+        "tools": ["dynamic_search"]
+      },
+      {
+        "name": "BudgetAgent",
+        "description": "Calculates trip costs and validates budget",
+        "capabilities": ["cost-calculation", "budget-optimization"],
+        "tools": ["dynamic_search"]
+      },
+      {
+        "name": "LogisticsAgent",
+        "description": "Plans routes and travel times",
+        "capabilities": ["route-planning", "time-optimization"],
+        "tools": ["dynamic_search"]
+      },
+      {
+        "name": "ItineraryAgent",
+        "description": "Creates day-by-day itineraries",
+        "capabilities": ["itinerary-generation", "schedule-optimization"]
+      },
+      {
+        "name": "EvaluatorAgent",
+        "description": "Evaluates itinerary quality and triggers refinement",
+        "capabilities": ["quality-evaluation", "refinement-routing"]
+      },
+      {
+        "name": "FinalizerAgent",
+        "description": "Generates final PDF and ICS outputs",
+        "capabilities": ["document-generation", "calendar-export"],
+        "tools": ["pdf_generator"]
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "dynamic_search",
+      "type": "web-search",
+      "description": "Dynamic web search for attractions, pricing, and travel info",
+      "config": {
+        "search_api": "google-custom-search",
+        "fallback": "llm-research"
+      }
+    },
+    {
+      "name": "pdf_generator",
+      "type": "document-generation",
+      "description": "Generates PDF itineraries and ICS calendar files"
+    }
+  ],
+  "environment": {
+    "variables": {
+      "GEMINI_API_KEY": {
+        "description": "Google Gemini API key for LLM",
+        "required": true
+      },
+      "GOOGLE_SEARCH_API_KEY": {
+        "description": "Google Custom Search API key (optional)",
+        "required": false
+      },
+      "GOOGLE_SEARCH_ENGINE_ID": {
+        "description": "Google Custom Search Engine ID (optional)",
+        "required": false
+      },
+      "USE_MOCK_LLM": {
+        "description": "Use MockLLM for offline testing",
+        "default": "false"
+      }
+    }
+  },
+  "deployment": {
+    "gcp": {
+      "project_id": "${GCP_PROJECT_ID}",
+      "region": "us-central1",
+      "service": "voyagemate-agent",
+      "agent_space": true
+    }
+  },
+  "dependencies": {
+    "python": [
+      "google-generativeai>=0.3.0",
+      "fastapi>=0.104.0",
+      "uvicorn>=0.24.0",
+      "pydantic>=2.0.0",
+      "python-multipart>=0.0.6",
+      "requests>=2.31.0"
+    ]
+  },
+  "ports": {
+    "http": 8000
+  },
+  "health_check": {
+    "path": "/",
+    "interval": 30,
+    "timeout": 10
+  }
+}
